@@ -1,5 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">AdZero</string>
-    <string name="accessibility_service_description">AdZero automatic network protection and ad blocking.</string>
+    <string name="app_subtitle">Standalone Local DNS Sinkhole</string>
+
+    <!-- Main Dashboard -->
+    <string name="status_protection_on">PROTECTION ON</string>
+    <string name="status_protection_off">PROTECTION OFF</string>
+    <string name="btn_start_protection">Start Protection</string>
+    <string name="btn_stop_protection">Stop Protection</string>
+    <string name="label_blocked">Blocked</string>
+    <string name="label_allowed">Allowed</string>
+    <string name="label_rules">Rules</string>
+    <string name="default_count_zero">0</string>
+    <string name="state_on">ON</string>
+    <string name="state_off">OFF</string>
+    <string name="auto_start_boot_format">Auto-Start on Boot: %1$s</string>
+    <string name="btn_sync_blocklists">Sync Blocklists Now</string>
+    <string name="btn_sync_blocklists_syncing">Syncing Blocklists…</string>
+    <string name="btn_sync_blocklists_subtitle">Last updated: %1$s</string>
+    <string name="btn_logs_diagnostics">Logs &amp; Diagnostics</string>
+    <string name="sync_never">Never</string>
+    <string name="footer_info_format">DNS-only mode  •  Streaming apps untouched  •  Last sync: %1$s</string>
+    <string name="toast_syncing_blocklists">Syncing blocklists in background…</string>
+    <string name="toast_vpn_permission_required">VPN permission is required for local DNS blocking.</string>
+    <string name="warning_battery_title">Battery Optimization Enabled</string>
+    <string name="warning_battery_subtitle">Tap to allow unrestricted background running so DNS protection stays active</string>
+
+    <!-- Log Viewer & Settings -->
+    <string name="diagnostics_title">AdZero — Diagnostics &amp; Settings</string>
+    <string name="status_checking">Status: Checking…</string>
+    <string name="system_summary_format">VPN: %1$s  |  Rules: %2$d  |  Blocked: %3$d  |  Last Sync: %4$s</string>
+    <string name="vpn_status_active">ACTIVE</string>
+    <string name="vpn_status_stopped">STOPPED</string>
+    <string name="auto_start_title">Auto-Start on Boot</string>
+    <string name="auto_start_description">Automatically start AdZero DNS protection after device reboot</string>
+    <string name="loading_logs">Loading logs…</string>
+    <string name="btn_refresh_logs">Refresh Logs</string>
+    <string name="btn_sync_rules">Sync Rules</string>
+    <string name="btn_clear_logs">Clear Logs</string>
+    <string name="toast_sync_started">Blocklist sync started in background</string>
+    <string name="toast_logs_cleared">Logs cleared</string>
+    <string name="toast_clear_logs_failed">Failed to clear logs: %1$s</string>
+    <string name="log_empty">Log file is empty.</string>
+    <string name="log_not_found">No debug log file found yet.</string>
+    <string name="log_read_error">Error reading logs: %1$s</string>
+    <string name="status_errors_recorded">Status: %1$d error(s)/crash(es) recorded in log</string>
+    <string name="status_all_normal">Status: All systems normal (0 errors recorded)</string>
+    <string name="status_all_normal_no_logs">Status: All systems normal (no logs yet)</string>
+    <string name="status_error_reading_log">Status: Error reading log file</string>
 </resources>

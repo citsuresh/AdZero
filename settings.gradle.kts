@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AdGuard Tv Toggle"
+rootProject.name = "AdZero"
 include(":app")

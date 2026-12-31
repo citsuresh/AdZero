@@ -1,124 +1,260 @@
 package com.example.adguardtvtoggle
 
+import android.Manifest
 import android.app.Activity
-import android.content.ComponentName
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
+import android.graphics.Color
+import android.net.Uri
+import android.net.VpnService
+import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
+import android.os.PowerManager
 import android.provider.Settings
-import android.text.TextUtils
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.view.View
+import android.widget.Button
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Observer
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
+/**
+ * Main entry point for both Android TV (D-pad focusable 10-foot UI) and Android phones.
+ * Directly manages [AdZeroVpnService], VPN permission flow, boot auto-start preference,
+ * manual blocklist sync, and diagnostics navigation.
+ */
 class MainActivity : Activity() {
-    private val handler = Handler(Looper.getMainLooper())
+
+    private lateinit var ivAppIcon: ImageView
+    private lateinit var cardBatteryWarning: LinearLayout
+    private lateinit var tvStatusBadge: TextView
+    private lateinit var btnToggleVpn: Button
+    private lateinit var tvBlockedCount: TextView
+    private lateinit var tvAllowedCount: TextView
+    private lateinit var tvRulesCount: TextView
+    private lateinit var btnBootToggle: Button
+    private lateinit var btnSyncBlocklists: Button
+    private lateinit var btnOpenLogs: Button
+    private lateinit var tvFooterInfo: TextView
+
+    private var isSyncing = false
+
+    private val syncWorkObserver = Observer<List<WorkInfo>> { infos ->
+        val running = infos.any {
+            it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED
+        }
+        if (running != isSyncing) {
+            isSyncing = running
+            refreshUi()
+        }
+    }
+
+    private val vpnStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            refreshUi()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppLogger.init(applicationContext)
-        AppLogger.log("MainActivity", "MainActivity started. Checking status...")
+        BlocklistUpdateWorker.schedulePeriodicSync(applicationContext)
+        setContentView(R.layout.activity_main)
 
-        val pm = packageManager
-        val onAlias = ComponentName(this, "com.example.adguardtvtoggle.MainActivityOn")
-        val offAlias = ComponentName(this, "com.example.adguardtvtoggle.MainActivityOff")
+        ivAppIcon = findViewById(R.id.ivAppIcon)
+        cardBatteryWarning = findViewById(R.id.cardBatteryWarning)
+        tvStatusBadge = findViewById(R.id.tvStatusBadge)
+        btnToggleVpn = findViewById(R.id.btnToggleVpn)
+        tvBlockedCount = findViewById(R.id.tvBlockedCount)
+        tvAllowedCount = findViewById(R.id.tvAllowedCount)
+        tvRulesCount = findViewById(R.id.tvRulesCount)
+        btnBootToggle = findViewById(R.id.btnBootToggle)
+        btnSyncBlocklists = findViewById(R.id.btnSyncBlocklists)
+        btnOpenLogs = findViewById(R.id.btnOpenLogs)
+        tvFooterInfo = findViewById(R.id.tvFooterInfo)
 
-        val isOnState = pm.getComponentEnabledSetting(onAlias) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        requestNotificationPermissionIfNeeded()
 
-        // 1. Check if Accessibility Service is enabled
-        if (!isAccessibilityServiceEnabled(this, AdGuardAccessibilityService::class.java)) {
-            Toast.makeText(this, "Please enable 'AdGuard Toggle' in TV Accessibility Settings!", Toast.LENGTH_LONG).show()
+        btnToggleVpn.setOnClickListener {
+            if (AdZeroVpnService.isRunning()) {
+                AdZeroVpnService.stopService(this)
+            } else {
+                requestVpnPermissionAndStart()
+            }
+        }
+
+        btnBootToggle.setOnClickListener {
+            val next = !AdZeroPreferences.isAutoStartOnBoot(this)
+            AdZeroPreferences.setAutoStartOnBoot(this, next)
+            val label = getString(if (next) R.string.state_on else R.string.state_off)
+            AppLogger.log("MainActivity", "Auto-Start on Boot toggled $label")
+            Toast.makeText(this, getString(R.string.auto_start_boot_format, label), Toast.LENGTH_SHORT).show()
+            refreshUi()
+        }
+
+        btnSyncBlocklists.setOnClickListener {
+            if (isSyncing) return@setOnClickListener
+            isSyncing = true
+            refreshUi()
+            BlocklistUpdateWorker.triggerImmediateSync(applicationContext)
+            Toast.makeText(this, R.string.toast_syncing_blocklists, Toast.LENGTH_SHORT).show()
+        }
+
+        btnOpenLogs.setOnClickListener {
+            startActivity(Intent(this, LogViewerActivity::class.java))
+        }
+
+        cardBatteryWarning.setOnClickListener {
+            requestIgnoreBatteryOptimizations()
+        }
+
+        refreshUi()
+        btnToggleVpn.requestFocus()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val filter = IntentFilter(AdZeroVpnService.ACTION_STATE_CHANGED)
+        ContextCompat.registerReceiver(this, vpnStateReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        WorkManager.getInstance(applicationContext)
+            .getWorkInfosForUniqueWorkLiveData("adzero_blocklist_manual_sync")
+            .observeForever(syncWorkObserver)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshUi()
+    }
+
+    override fun onStop() {
+        try {
+            unregisterReceiver(vpnStateReceiver)
+        } catch (_: Exception) {}
+        WorkManager.getInstance(applicationContext)
+            .getWorkInfosForUniqueWorkLiveData("adzero_blocklist_manual_sync")
+            .removeObserver(syncWorkObserver)
+        super.onStop()
+    }
+
+    private fun requestVpnPermissionAndStart() {
+        val prepareIntent = VpnService.prepare(this)
+        if (prepareIntent != null) {
+            AppLogger.log("MainActivity", "Requesting system VPN permission dialog")
+            @Suppress("DEPRECATION")
+            startActivityForResult(prepareIntent, REQ_VPN_PERMISSION)
+        } else {
+            AdZeroVpnService.startService(this)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_VPN_PERMISSION) {
+            if (resultCode == RESULT_OK) {
+                AppLogger.log("MainActivity", "VPN permission granted by user")
+                AdZeroVpnService.startService(this)
+            } else {
+                AppLogger.warn("MainActivity", "VPN permission denied by user")
+                Toast.makeText(this, R.string.toast_vpn_permission_required, Toast.LENGTH_LONG).show()
+            }
+            refreshUi()
+        }
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF_PERMISSION)
+            }
+        }
+    }
+
+    private fun refreshUi() {
+        val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val ignoringBattery = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && pm != null) {
+            pm.isIgnoringBatteryOptimizations(packageName)
+        } else {
+            true
+        }
+        cardBatteryWarning.visibility = if (ignoringBattery) View.GONE else View.VISIBLE
+
+        val running = AdZeroVpnService.isRunning()
+        if (running) {
+            ivAppIcon.setImageResource(R.drawable.ic_adzero_enabled)
+            tvStatusBadge.setText(R.string.status_protection_on)
+            tvStatusBadge.setTextColor(Color.parseColor("#81C784"))
+            btnToggleVpn.setText(R.string.btn_stop_protection)
+            btnToggleVpn.setBackgroundResource(R.drawable.bg_dpad_primary_on)
+        } else {
+            ivAppIcon.setImageResource(R.drawable.ic_adzero_disabled)
+            tvStatusBadge.setText(R.string.status_protection_off)
+            tvStatusBadge.setTextColor(Color.parseColor("#FF8A80"))
+            btnToggleVpn.setText(R.string.btn_start_protection)
+            btnToggleVpn.setBackgroundResource(R.drawable.bg_dpad_primary_off)
+        }
+
+        tvBlockedCount.text = AdZeroPreferences.getBlockedCount(this).toString()
+        tvAllowedCount.text = AdZeroPreferences.getAllowedCount(this).toString()
+        tvRulesCount.text = AdZeroPreferences.getBlocklistRuleCount(this).toString()
+
+        val bootOn = AdZeroPreferences.isAutoStartOnBoot(this)
+        val bootLabel = getString(if (bootOn) R.string.state_on else R.string.state_off)
+        btnBootToggle.text = getString(R.string.auto_start_boot_format, bootLabel)
+
+        val lastSyncMs = AdZeroPreferences.getLastBlocklistSync(this)
+        val syncLabel = if (lastSyncMs > 0L) {
+            SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date(lastSyncMs))
+        } else {
+            getString(R.string.sync_never)
+        }
+        val title = getString(
+            if (isSyncing) R.string.btn_sync_blocklists_syncing else R.string.btn_sync_blocklists
+        )
+        val subtitle = getString(R.string.btn_sync_blocklists_subtitle, syncLabel)
+        val fullText = "$title\n$subtitle"
+        val spannable = SpannableString(fullText).apply {
+            val start = title.length + 1
+            setSpan(RelativeSizeSpan(0.78f), start, fullText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(ForegroundColorSpan(Color.parseColor("#90A4AE")), start, fullText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        btnSyncBlocklists.isEnabled = !isSyncing
+        btnSyncBlocklists.alpha = if (isSyncing) 0.6f else 1.0f
+        btnSyncBlocklists.text = spannable
+        tvFooterInfo.text = getString(R.string.footer_info_format, syncLabel)
+    }
+
+    private fun requestIgnoreBatteryOptimizations() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             try {
-                val settingsIntent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                    data = Uri.parse("package:$packageName")
                 }
-                startActivity(settingsIntent)
-            } catch (e: Exception) {
+                startActivity(intent)
+            } catch (_: Exception) {
                 try {
-                    val fallbackIntent = Intent(Settings.ACTION_SETTINGS).apply {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                    }
-                    startActivity(fallbackIntent)
+                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                 } catch (_: Exception) {}
             }
-            handler.postDelayed({
-                finish()
-            }, 500)
-            return
         }
-
-        // 2. Check if system VPN is already active -> if so, skip launching AdGuard UI entirely!
-        if (isVpnConnected(this)) {
-            Toast.makeText(this, "AdGuard VPN is already active!", Toast.LENGTH_SHORT).show()
-            try {
-                val homeIntent = Intent(Intent.ACTION_MAIN).apply {
-                    addCategory(Intent.CATEGORY_HOME)
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                }
-                startActivity(homeIntent)
-            } catch (_: Exception) {}
-            finish()
-            return
-        }
-
-        try {
-            // Enable accessibility auto-toggle trigger
-            AdGuardAccessibilityService.shouldToggle = true
-
-            // Launch AdGuard TV
-            val intent = Intent().apply {
-                component = ComponentName("com.adguard.android", "com.adguard.android.ui.activity.SplashActivity")
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            startActivity(intent)
-
-            if (isOnState) {
-                pm.setComponentEnabledSetting(onAlias, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
-                pm.setComponentEnabledSetting(offAlias, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
-                Toast.makeText(this, "AdGuard TV: Toggling OFF...", Toast.LENGTH_LONG).show()
-            } else {
-                pm.setComponentEnabledSetting(onAlias, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
-                pm.setComponentEnabledSetting(offAlias, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
-                Toast.makeText(this, "AdGuard TV: Toggling ON...", Toast.LENGTH_LONG).show()
-            }
-        } catch (e: Exception) {
-            Toast.makeText(this, "Error: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
-        }
-
-        finish()
     }
 
-    private fun isVpnConnected(context: Context): Boolean {
-        val connectivityManager = context.getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
-        val activeNetwork = connectivityManager.activeNetwork ?: return false
-        val capabilities = connectivityManager.getNetworkCapabilities(activeNetwork) ?: return false
-        return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
-    }
-
-    private fun isAccessibilityServiceEnabled(context: Context, service: Class<*>): Boolean {
-        val enabledServices = Settings.Secure.getString(
-            context.contentResolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-        ) ?: return false
-
-        val splitter = TextUtils.SimpleStringSplitter(':')
-        splitter.setString(enabledServices)
-        val targetPackage = context.packageName
-        val targetSimpleName = service.simpleName
-
-        while (splitter.hasNext()) {
-            val componentString = splitter.next()
-            val enabledComponent = ComponentName.unflattenFromString(componentString)
-            if (enabledComponent != null) {
-                if (enabledComponent.packageName == targetPackage &&
-                    (enabledComponent.className == service.name || enabledComponent.className.endsWith(targetSimpleName))) {
-                    return true
-                }
-            }
-        }
-        return false
+    companion object {
+        private const val REQ_VPN_PERMISSION = 2001
+        private const val REQ_NOTIF_PERMISSION = 2002
     }
 }

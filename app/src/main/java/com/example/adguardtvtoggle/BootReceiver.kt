@@ -1,39 +1,60 @@
 package com.example.adguardtvtoggle
 
 import android.content.BroadcastReceiver
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.VpnService
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 
+/**
+ * Starts [AdZeroVpnService] automatically after device boot (Android TV & phones)
+ * when the user's Auto-Start on Boot preference is enabled (default: ON).
+ */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED ||
-            intent.action == "android.intent.action.QUICKBOOT_POWERON" ||
-            intent.action == Intent.ACTION_LOCKED_BOOT_COMPLETED) {
+        val action = intent.action
+        if (action == Intent.ACTION_BOOT_COMPLETED ||
+            action == "android.intent.action.QUICKBOOT_POWERON" ||
+            action == Intent.ACTION_LOCKED_BOOT_COMPLETED
+        ) {
+            val appContext = context.applicationContext
+            AppLogger.init(appContext)
+
+            if (!AdZeroPreferences.isAutoStartOnBoot(appContext)) {
+                AppLogger.log(TAG, "Boot completed ($action), but Auto-Start on Boot is disabled.")
+                return
+            }
 
             val pendingResult = goAsync()
             val handler = Handler(Looper.getMainLooper())
 
-            // Wait 8 seconds for TV system services and Wi-Fi to stabilize after boot
+            // Brief delay to allow TV/phone network services to stabilize after boot
             handler.postDelayed({
                 try {
-                    Log.d("BootReceiver", "Boot completed detected. Launching AdGuard TV after boot delay...")
-                    AdGuardAccessibilityService.shouldToggle = true
+                    BlocklistUpdateWorker.schedulePeriodicSync(appContext)
 
-                    val adguardIntent = Intent().apply {
-                        component = ComponentName("com.adguard.android", "com.adguard.android.ui.activity.SplashActivity")
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    val prepareIntent = VpnService.prepare(appContext)
+                    if (prepareIntent != null) {
+                        AppLogger.warn(
+                            TAG,
+                            "Boot auto-start skipped: VPN permission not granted yet. Open AdZero once to approve."
+                        )
+                    } else {
+                        AppLogger.log(TAG, "Boot completed ($action). Starting AdZeroVpnService...")
+                        AdZeroVpnService.startService(appContext)
                     }
-                    context.startActivity(adguardIntent)
                 } catch (e: Exception) {
-                    Log.e("BootReceiver", "Error launching AdGuard on boot", e)
+                    AppLogger.error(TAG, "Error starting AdZeroVpnService on boot", e)
                 } finally {
                     pendingResult.finish()
                 }
-            }, 8000)
+            }, BOOT_START_DELAY_MS)
         }
+    }
+
+    companion object {
+        private const val TAG = "BootReceiver"
+        private const val BOOT_START_DELAY_MS = 8_000L
     }
 }

@@ -1,22 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <uses-feature
         android:name="android.software.leanback"
-        android:required="true" />
+        android:required="false" />
     <uses-feature
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
     <application
         android:allowBackup="true"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@drawable/ic_adzero_enabled"
         android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:roundIcon="@drawable/ic_adzero_enabled"
         android:supportsRtl="true"
         android:theme="@style/Theme.AdGuardTvToggle">
 
@@ -37,8 +41,8 @@
             android:name=".MainActivityOn"
             android:enabled="true"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:banner="@mipmap/ic_launcher"
+            android:icon="@drawable/ic_adzero_enabled"
+            android:banner="@drawable/ic_adzero_enabled"
             android:label="AdZero"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -55,7 +59,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:banner="@mipmap/ic_launcher"
-            android:label="AdGuard (OFF)"
+            android:label="AdZero (OFF)"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -64,20 +68,21 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- Accessibility Service for Auto-Toggling -->
+        <!-- Standalone Local DNS Sinkhole VPN Service -->
         <service
-            android:name=".AdGuardAccessibilityService"
-            android:exported="true"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            android:name=".AdZeroVpnService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:permission="android.permission.BIND_VPN_SERVICE">
             <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
+                <action android:name="android.net.VpnService" />
             </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_service_config" />
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Standalone local DNS sinkhole VPN service for system-wide ad and tracker blocking." />
         </service>
 
-        <!-- Boot Receiver for Auto-Start on TV Boot -->
+        <!-- Boot Receiver for Auto-Start on TV/Phone Boot -->
         <receiver
             android:name=".BootReceiver"
             android:enabled="true"
@@ -87,6 +92,19 @@
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
             </intent-filter>
+        </receiver>
+
+        <!-- Jetpack Glance Home Screen Widget for Phones -->
+        <receiver
+            android:name=".AdZeroWidgetReceiver"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/adzero_widget_info" />
         </receiver>
 
     </application>
