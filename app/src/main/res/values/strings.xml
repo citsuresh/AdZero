@@ -20,7 +20,7 @@
     <string name="btn_sync_blocklists_subtitle">Last updated: %1$s</string>
     <string name="btn_logs_diagnostics">Logs &amp; Diagnostics</string>
     <string name="sync_never">Never</string>
-    <string name="footer_info_format">DNS-only mode  •  Streaming apps untouched  •  Last sync: %1$s</string>
+    <string name="footer_info_format">DNS-only mode  •  Streaming apps untouched</string>
     <string name="toast_syncing_blocklists">Syncing blocklists in background…</string>
     <string name="toast_vpn_permission_required">VPN permission is required for local DNS blocking.</string>
     <string name="warning_battery_title">Battery Optimization Enabled</string>

@@ -226,16 +226,18 @@ class MainActivity : Activity() {
             if (isSyncing) R.string.btn_sync_blocklists_syncing else R.string.btn_sync_blocklists
         )
         val subtitle = getString(R.string.btn_sync_blocklists_subtitle, syncLabel)
+        val isOutOfDate = lastSyncMs == 0L || (System.currentTimeMillis() - lastSyncMs) > 25L * 60L * 60L * 1000L
+        val subtitleColor = if (isOutOfDate) Color.parseColor("#FFB74D") else Color.parseColor("#90A4AE")
         val fullText = "$title\n$subtitle"
         val spannable = SpannableString(fullText).apply {
             val start = title.length + 1
             setSpan(RelativeSizeSpan(0.78f), start, fullText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(ForegroundColorSpan(Color.parseColor("#90A4AE")), start, fullText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(ForegroundColorSpan(subtitleColor), start, fullText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         btnSyncBlocklists.isEnabled = !isSyncing
         btnSyncBlocklists.alpha = if (isSyncing) 0.6f else 1.0f
         btnSyncBlocklists.text = spannable
-        tvFooterInfo.text = getString(R.string.footer_info_format, syncLabel)
+        tvFooterInfo.setText(R.string.footer_info_format)
     }
 
     private fun requestIgnoreBatteryOptimizations() {
