@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="accessibility_service_description">AdZero automatic network protection and ad blocking.</string>
-    <string name="app_name">AdZero</string>
-    <style name="Theme.AdGuardTvToggle" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@android:color/black</item>
-    </style>
-</resources>
