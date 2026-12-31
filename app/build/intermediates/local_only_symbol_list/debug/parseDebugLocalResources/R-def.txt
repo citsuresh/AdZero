@@ -1,0 +1,13 @@
+R_DEF: Internal format may change without notice
+local
+id btnRefresh
+id tvErrorIndicator
+id tvLogContent
+id tvTitle
+layout activity_log_viewer
+mipmap ic_launcher
+mipmap ic_launcher_round
+string accessibility_service_description
+string app_name
+style Theme.AdGuardTvToggle
+xml accessibility_service_config

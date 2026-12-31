@@ -1,0 +1,191 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.example.adguardtvtoggle"
+4    android:versionCode="1"
+5    android:versionName="1.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="26"
+9        android:targetSdkVersion="34" />
+10
+11    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+11-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:4:5-81
+11-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:4:22-78
+12    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+12-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:5:5-95
+12-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:5:22-92
+13    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+13-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:6:5-79
+13-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:6:22-76
+14
+15    <uses-feature
+15-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:8:5-10:35
+16        android:name="android.software.leanback"
+16-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:9:9-49
+17        android:required="true" />
+17-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:10:9-32
+18    <uses-feature
+18-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:11:5-13:36
+19        android:name="android.hardware.touchscreen"
+19-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:12:9-52
+20        android:required="false" />
+20-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:13:9-33
+21
+22    <permission
+22-->[androidx.core:core:1.12.0] C:\Users\sveluswa\.gradle\caches\9.5.0\transforms\8d3218892e265c221a8a5c125c85d083\transformed\core-1.12.0\AndroidManifest.xml:22:5-24:47
+23        android:name="com.example.adguardtvtoggle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+23-->[androidx.core:core:1.12.0] C:\Users\sveluswa\.gradle\caches\9.5.0\transforms\8d3218892e265c221a8a5c125c85d083\transformed\core-1.12.0\AndroidManifest.xml:23:9-81
+24        android:protectionLevel="signature" />
+24-->[androidx.core:core:1.12.0] C:\Users\sveluswa\.gradle\caches\9.5.0\transforms\8d3218892e265c221a8a5c125c85d083\transformed\core-1.12.0\AndroidManifest.xml:24:9-44
+25
+26    <uses-permission android:name="com.example.adguardtvtoggle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+26-->[androidx.core:core:1.12.0] C:\Users\sveluswa\.gradle\caches\9.5.0\transforms\8d3218892e265c221a8a5c125c85d083\transformed\core-1.12.0\AndroidManifest.xml:26:5-97
+26-->[androidx.core:core:1.12.0] C:\Users\sveluswa\.gradle\caches\9.5.0\transforms\8d3218892e265c221a8a5c125c85d083\transformed\core-1.12.0\AndroidManifest.xml:26:22-94
+27
+28    <application
+28-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:15:5-92:19
+29        android:allowBackup="true"
+29-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:16:9-35
+30        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+30-->[androidx.core:core:1.12.0] C:\Users\sveluswa\.gradle\caches\9.5.0\transforms\8d3218892e265c221a8a5c125c85d083\transformed\core-1.12.0\AndroidManifest.xml:28:18-86
+31        android:debuggable="true"
+32        android:extractNativeLibs="false"
+33        android:icon="@mipmap/ic_launcher"
+33-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:17:9-43
+34        android:label="@string/app_name"
+34-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:18:9-41
+35        android:roundIcon="@mipmap/ic_launcher_round"
+35-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:19:9-54
+36        android:supportsRtl="true"
+36-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:20:9-35
+37        android:theme="@style/Theme.AdGuardTvToggle" >
+37-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:21:9-53
+38        <activity
+38-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:23:9-27:20
+39            android:name="com.example.adguardtvtoggle.MainActivity"
+39-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:24:13-41
+40            android:exported="true"
+40-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:25:13-36
+41            android:theme="@style/Theme.AdGuardTvToggle" >
+41-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:26:13-57
+42        </activity> <!-- Activity Alias for 'OFF' State -->
+43        <activity-alias
+43-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:52:9-65:26
+44            android:name="com.example.adguardtvtoggle.MainActivityOff"
+44-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:53:13-44
+45            android:banner="@mipmap/ic_launcher"
+45-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:57:13-49
+46            android:enabled="false"
+46-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:54:13-36
+47            android:exported="true"
+47-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:55:13-36
+48            android:icon="@mipmap/ic_launcher"
+48-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:56:13-47
+49            android:label="AdGuard (OFF)"
+49-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:58:13-42
+50            android:targetActivity="com.example.adguardtvtoggle.MainActivity" >
+50-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:59:13-51
+51            <intent-filter>
+51-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:44:13-48:29
+52                <action android:name="android.intent.action.MAIN" />
+52-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:45:17-69
+52-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:45:25-66
+53
+54                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+54-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:46:17-86
+54-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:46:27-83
+55                <category android:name="android.intent.category.LAUNCHER" />
+55-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:47:17-77
+55-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:47:27-74
+56            </intent-filter>
+57        </activity-alias> <!-- Activity Alias for 'ON' State -->
+58        <activity-alias
+58-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:36:9-49:26
+59            android:name="com.example.adguardtvtoggle.MainActivityOn"
+59-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:37:13-43
+60            android:banner="@mipmap/ic_launcher"
+60-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:41:13-49
+61            android:enabled="true"
+61-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:38:13-35
+62            android:exported="true"
+62-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:39:13-36
+63            android:icon="@mipmap/ic_launcher"
+63-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:40:13-47
+64            android:label="AdZero"
+64-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:42:13-35
+65            android:targetActivity="com.example.adguardtvtoggle.MainActivity" >
+65-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:43:13-51
+66            <intent-filter>
+66-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:44:13-48:29
+67                <action android:name="android.intent.action.MAIN" />
+67-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:45:17-69
+67-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:45:25-66
+68
+69                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+69-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:46:17-86
+69-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:46:27-83
+70                <category android:name="android.intent.category.LAUNCHER" />
+70-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:47:17-77
+70-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:47:27-74
+71            </intent-filter>
+72        </activity-alias>
+73
+74        <activity
+74-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:29:9-33:20
+75            android:name="com.example.adguardtvtoggle.LogViewerActivity"
+75-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:30:13-46
+76            android:exported="true"
+76-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:31:13-36
+77            android:theme="@style/Theme.AdGuardTvToggle" >
+77-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:32:13-57
+78        </activity>
+79
+80        <!-- Accessibility Service for Auto-Toggling -->
+81        <service
+81-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:68:9-78:19
+82            android:name="com.example.adguardtvtoggle.AdGuardAccessibilityService"
+82-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:69:13-56
+83            android:exported="true"
+83-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:70:13-36
+84            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" >
+84-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:71:13-79
+85            <intent-filter>
+85-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:72:13-74:29
+86                <action android:name="android.accessibilityservice.AccessibilityService" />
+86-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:73:17-92
+86-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:73:25-89
+87            </intent-filter>
+88
+89            <meta-data
+89-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:75:13-77:72
+90                android:name="android.accessibilityservice"
+90-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:76:17-60
+91                android:resource="@xml/accessibility_service_config" />
+91-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:77:17-69
+92        </service>
+93
+94        <!-- Boot Receiver for Auto-Start on TV Boot -->
+95        <receiver
+95-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:81:9-90:20
+96            android:name="com.example.adguardtvtoggle.BootReceiver"
+96-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:82:13-41
+97            android:enabled="true"
+97-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:83:13-35
+98            android:exported="true" >
+98-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:84:13-36
+99            <intent-filter>
+99-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:85:13-89:29
+100                <action android:name="android.intent.action.BOOT_COMPLETED" />
+100-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:86:17-79
+100-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:86:25-76
+101                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+101-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:87:17-82
+101-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:87:25-79
+102                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+102-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:88:17-86
+102-->C:\MyFiles\Git\AndroidStudioProjects\AdGuardTvToggle\app\src\main\AndroidManifest.xml:88:25-83
+103            </intent-filter>
+104        </receiver>
+105    </application>
+106
+107</manifest>
