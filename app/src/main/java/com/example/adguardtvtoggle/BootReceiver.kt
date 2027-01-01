@@ -21,8 +21,8 @@ class BootReceiver : BroadcastReceiver() {
             val appContext = context.applicationContext
             AppLogger.init(appContext)
 
-            if (!AdZeroPreferences.isAutoStartOnBoot(appContext)) {
-                AppLogger.log(TAG, "Boot completed ($action), but Auto-Start on Boot is disabled.")
+            if (!AdZeroPreferences.isAutoStartOnBoot(appContext) || !AdZeroPreferences.isVpnEnabled(appContext)) {
+                AppLogger.log(TAG, "Boot completed ($action), but auto-start or VPN enabled preference is false.")
                 return
             }
 
