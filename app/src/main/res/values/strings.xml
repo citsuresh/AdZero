@@ -63,4 +63,8 @@
     <string name="toast_invalid_domain">Invalid domain name format</string>
     <string name="no_live_queries">No DNS queries recorded yet. Open apps or stream content to see live lookups.</string>
     <string name="no_custom_rules">No custom blocklist rules added yet.</string>
+    <string name="tab_whitelist">Custom Whitelist</string>
+    <string name="toast_whitelist_added">Added %1$s to custom whitelist</string>
+    <string name="toast_whitelist_removed">Removed %1$s from custom whitelist</string>
+    <string name="no_whitelist_rules">No custom whitelist rules added yet.</string>
 </resources>

@@ -42,6 +42,7 @@ class LogViewerActivity : Activity() {
 
     private lateinit var btnTabLiveDns: Button
     private lateinit var btnTabCustomRules: Button
+    private lateinit var btnTabWhitelist: Button
     private lateinit var btnTabLogs: Button
 
     private lateinit var layoutLiveDns: LinearLayout
@@ -52,6 +53,11 @@ class LogViewerActivity : Activity() {
     private lateinit var etCustomDomain: EditText
     private lateinit var btnAddCustomDomain: Button
     private lateinit var lvCustomRules: ListView
+
+    private lateinit var layoutWhitelist: LinearLayout
+    private lateinit var etWhitelistDomain: EditText
+    private lateinit var btnAddWhitelistDomain: Button
+    private lateinit var lvWhitelistRules: ListView
 
     private lateinit var layoutLogs: LinearLayout
     private lateinit var rowAutoStart: LinearLayout
@@ -82,6 +88,7 @@ class LogViewerActivity : Activity() {
 
         btnTabLiveDns = findViewById(R.id.btnTabLiveDns)
         btnTabCustomRules = findViewById(R.id.btnTabCustomRules)
+        btnTabWhitelist = findViewById(R.id.btnTabWhitelist)
         btnTabLogs = findViewById(R.id.btnTabLogs)
 
         layoutLiveDns = findViewById(R.id.layoutLiveDns)
@@ -92,6 +99,11 @@ class LogViewerActivity : Activity() {
         etCustomDomain = findViewById(R.id.etCustomDomain)
         btnAddCustomDomain = findViewById(R.id.btnAddCustomDomain)
         lvCustomRules = findViewById(R.id.lvCustomRules)
+
+        layoutWhitelist = findViewById(R.id.layoutWhitelist)
+        etWhitelistDomain = findViewById(R.id.etWhitelistDomain)
+        btnAddWhitelistDomain = findViewById(R.id.btnAddWhitelistDomain)
+        lvWhitelistRules = findViewById(R.id.lvWhitelistRules)
 
         layoutLogs = findViewById(R.id.layoutLogs)
         rowAutoStart = findViewById(R.id.rowAutoStart)
@@ -122,6 +134,7 @@ class LogViewerActivity : Activity() {
 
         btnTabLiveDns.setOnClickListener { selectTab(TAB_LIVE_DNS) }
         btnTabCustomRules.setOnClickListener { selectTab(TAB_CUSTOM_RULES) }
+        btnTabWhitelist.setOnClickListener { selectTab(TAB_WHITELIST) }
         btnTabLogs.setOnClickListener { selectTab(TAB_LOGS) }
 
         etFilterApp.addTextChangedListener(object : TextWatcher {
@@ -137,6 +150,11 @@ class LogViewerActivity : Activity() {
         btnAddCustomDomain.setOnClickListener {
             val raw = etCustomDomain.text.toString()
             addCustomDomain(raw)
+        }
+
+        btnAddWhitelistDomain.setOnClickListener {
+            val raw = etWhitelistDomain.text.toString()
+            addWhitelistDomain(raw)
         }
 
         btnRefresh.setOnClickListener { refreshActiveTabData() }
@@ -218,10 +236,12 @@ class LogViewerActivity : Activity() {
         activeTab = tab
         layoutLiveDns.visibility = if (tab == TAB_LIVE_DNS) View.VISIBLE else View.GONE
         layoutCustomRules.visibility = if (tab == TAB_CUSTOM_RULES) View.VISIBLE else View.GONE
+        layoutWhitelist.visibility = if (tab == TAB_WHITELIST) View.VISIBLE else View.GONE
         layoutLogs.visibility = if (tab == TAB_LOGS) View.VISIBLE else View.GONE
 
         btnTabLiveDns.alpha = if (tab == TAB_LIVE_DNS) 1.0f else 0.6f
         btnTabCustomRules.alpha = if (tab == TAB_CUSTOM_RULES) 1.0f else 0.6f
+        btnTabWhitelist.alpha = if (tab == TAB_WHITELIST) 1.0f else 0.6f
         btnTabLogs.alpha = if (tab == TAB_LOGS) 1.0f else 0.6f
 
         refreshActiveTabData()
@@ -232,6 +252,7 @@ class LogViewerActivity : Activity() {
         when (activeTab) {
             TAB_LIVE_DNS -> loadLiveDnsQueries()
             TAB_CUSTOM_RULES -> loadCustomRules()
+            TAB_WHITELIST -> loadWhitelistRules()
             TAB_LOGS -> loadSystemLogs()
         }
     }
@@ -344,6 +365,10 @@ class LogViewerActivity : Activity() {
     private fun loadCustomRules() {
         activityScope.launch {
             val rules = withContext(Dispatchers.IO) {
+                BlocklistDatabase.seedDefaultsIfEmpty(
+                    applicationContext,
+                    BlocklistDatabase.defaultBlocklistSeeds
+                )
                 BlocklistDatabase.getCustomDomains(applicationContext)
             }
             val adapter = object : ArrayAdapter<String>(this@LogViewerActivity, R.layout.item_custom_rule, rules) {
@@ -362,6 +387,34 @@ class LogViewerActivity : Activity() {
                 }
             }
             lvCustomRules.adapter = adapter
+        }
+    }
+
+    private fun loadWhitelistRules() {
+        activityScope.launch {
+            val rules = withContext(Dispatchers.IO) {
+                BlocklistDatabase.seedWhitelistDefaultsIfEmpty(
+                    applicationContext,
+                    setOf("service.hotstar.com", "apix.hotstar.com", "hf-apix.hotstar.com", "hotstar.com")
+                )
+                BlocklistDatabase.getEffectiveWhitelist(applicationContext).toList().sorted()
+            }
+            val adapter = object : ArrayAdapter<String>(this@LogViewerActivity, R.layout.item_whitelist_rule, rules) {
+                override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                    val view = convertView ?: LayoutInflater.from(context).inflate(R.layout.item_whitelist_rule, parent, false)
+                    val domain = getItem(position) ?: return view
+
+                    val tvWhitelistDomain = view.findViewById<TextView>(R.id.tvWhitelistDomain)
+                    val btnRemoveWhitelistRule = view.findViewById<Button>(R.id.btnRemoveWhitelistRule)
+
+                    tvWhitelistDomain.text = domain
+                    btnRemoveWhitelistRule.setOnClickListener {
+                        removeWhitelistDomain(domain)
+                    }
+                    return view
+                }
+            }
+            lvWhitelistRules.adapter = adapter
         }
     }
 
@@ -401,6 +454,40 @@ class LogViewerActivity : Activity() {
         }
     }
 
+    private fun addWhitelistDomain(rawDomain: String) {
+        activityScope.launch {
+            val success = withContext(Dispatchers.IO) {
+                val added = BlocklistDatabase.addWhitelistDomain(applicationContext, rawDomain)
+                if (added) {
+                    val effective = BlocklistDatabase.getEffectiveWhitelist(applicationContext)
+                    AdZeroVpnService.updateWhitelist(effective)
+                }
+                added
+            }
+            if (success) {
+                etWhitelistDomain.setText("")
+                val cleaned = rawDomain.trim().lowercase().trimEnd('.')
+                Toast.makeText(this@LogViewerActivity, getString(R.string.toast_whitelist_added, cleaned), Toast.LENGTH_SHORT).show()
+                refreshActiveTabData()
+            } else {
+                Toast.makeText(this@LogViewerActivity, R.string.toast_invalid_domain, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun removeWhitelistDomain(rawDomain: String) {
+        activityScope.launch {
+            withContext(Dispatchers.IO) {
+                BlocklistDatabase.removeWhitelistDomain(applicationContext, rawDomain)
+                val effective = BlocklistDatabase.getEffectiveWhitelist(applicationContext)
+                AdZeroVpnService.updateWhitelist(effective)
+            }
+            val cleaned = rawDomain.trim().lowercase().trimEnd('.')
+            Toast.makeText(this@LogViewerActivity, getString(R.string.toast_whitelist_removed, cleaned), Toast.LENGTH_SHORT).show()
+            refreshActiveTabData()
+        }
+    }
+
     private fun loadSystemLogs() {
         try {
             val logFile = AppLogger.resolveLogFile(this)
@@ -418,7 +505,8 @@ class LogViewerActivity : Activity() {
     companion object {
         private const val TAB_LIVE_DNS = 0
         private const val TAB_CUSTOM_RULES = 1
-        private const val TAB_LOGS = 2
+        private const val TAB_WHITELIST = 2
+        private const val TAB_LOGS = 3
         private const val REQ_VPN_PERMISSION = 2003
     }
 }

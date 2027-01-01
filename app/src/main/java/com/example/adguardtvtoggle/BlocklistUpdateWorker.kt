@@ -34,12 +34,13 @@ class BlocklistUpdateWorker(
         AppLogger.log(TAG, "Starting blocklist sync (attempt ${runAttemptCount + 1})")
 
         return@withContext try {
-            val domains = HashSet<String>(180_000)
+            val domains = HashSet<String>(200_000)
             listOf(
                 ADAWAY_HOSTS_URL,
                 STEVENBLACK_HOSTS_URL,
                 HAGEZI_PRO_HOSTS_URL,
                 HAGEZI_NATIVE_ANDROID_URL,
+                ADGUARD_VIDEO_FILTER_URL,
                 ADGUARD_INDIAN_FILTER_URL,
                 OISD_HOSTS_URL
             ).forEach { url ->
@@ -122,6 +123,8 @@ class BlocklistUpdateWorker(
             "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/hosts/native.android.txt"
         private const val ADGUARD_INDIAN_FILTER_URL =
             "https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/IndianFilter/sections/adservers.txt"
+        private const val ADGUARD_VIDEO_FILTER_URL =
+            "https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/VideoFilter/sections/adservers.txt"
         private const val OISD_HOSTS_URL = "https://small.oisd.nl"
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val READ_TIMEOUT_MS = 30_000

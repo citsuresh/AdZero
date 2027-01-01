@@ -60,7 +60,18 @@ data class DnsQueryLogEntry(
 fun classifyDomain(domain: String): DomainCategory {
     val d = domain.lowercase(Locale.US)
     return when {
-        AdZeroVpnService.isDomainBlocked(domain) -> DomainCategory.AD_SERVER
+        d.startsWith("ad.") || d.startsWith("ads.") || d.contains(".ad.") || d.contains(".ads.") ||
+        d.contains("adtech") || d.contains("adservice") || d.contains("adserver") ||
+        d.contains("pubads") || d.contains("doubleclick") || d.contains("pagead") ||
+        d.contains("inmobi") || d.contains("rubicon") || d.contains("criteo") ||
+        d.contains("taboola") || d.contains("outbrain") || d.contains("applovin") ||
+        d.contains("vungle") || d.contains("chartboost") || d.contains("mopub") ||
+        d.contains("amazon-adsystem") -> DomainCategory.AD_SERVER
+
+        d.contains("telemetry") || d.contains("analytics") || d.contains("tracker") ||
+        d.contains("metric") || d.contains("clevertap") || d.contains("moengage") ||
+        d.contains("wzrk") || d.contains("branch.io") || d.contains("app-measurement") ||
+        d.contains("scorecardresearch") || d.contains("quantserve") -> DomainCategory.TRACKER
 
         d.contains("akamaized") || d.contains("cdn") || d.contains("stream") ||
         d.contains("video") || d.contains("playback") || d.contains("vod") -> DomainCategory.MEDIA_STREAM
@@ -167,15 +178,27 @@ class AdZeroVpnService : VpnService() {
     private fun hydrateBlocklistFromDatabase() {
         serviceScope.launch {
             try {
-                BlocklistDatabase.seedDefaultsIfEmpty(applicationContext, defaultBlocklist)
+                BlocklistDatabase.seedDefaultsIfEmpty(applicationContext, BlocklistDatabase.defaultBlocklistSeeds)
                 val storedDomains = BlocklistDatabase.getEffectiveBlocklist(applicationContext)
                 if (storedDomains.isNotEmpty()) {
                     updateBlocklist(storedDomains)
                     AdZeroPreferences.setBlocklistRuleCount(applicationContext, storedDomains.size)
                     AppLogger.log(TAG, "Hydrated ${storedDomains.size} blocklist rules from Room DB")
+                } else {
+                    BlocklistUpdateWorker.triggerImmediateSync(applicationContext)
+                }
+
+                BlocklistDatabase.seedWhitelistDefaultsIfEmpty(
+                    applicationContext,
+                    setOf("service.hotstar.com", "apix.hotstar.com", "hf-apix.hotstar.com", "hotstar.com")
+                )
+                val storedWhitelist = BlocklistDatabase.getEffectiveWhitelist(applicationContext)
+                if (storedWhitelist.isNotEmpty()) {
+                    updateWhitelist(storedWhitelist)
+                    AppLogger.log(TAG, "Hydrated ${storedWhitelist.size} whitelist rules from Room DB")
                 }
             } catch (e: Exception) {
-                AppLogger.error(TAG, "Failed to hydrate blocklist from Room DB", e)
+                AppLogger.error(TAG, "Failed to hydrate blocklist/whitelist from Room DB", e)
             }
         }
     }
@@ -627,42 +650,7 @@ class AdZeroVpnService : VpnService() {
 
         private val isRunningState = AtomicBoolean(false)
 
-        // Default seed blocklist until Room BlocklistDatabase hydrates custom/remote rules in Task 2.
-        private val defaultBlocklist = setOf(
-            "doubleclick.net",
-            "googlesyndication.com",
-            "googleadservices.com",
-            "adservice.google.com",
-            "pagead2.googlesyndication.com",
-            "ads.youtube.com",
-            "ad.doubleclick.net",
-            "stats.g.doubleclick.net",
-            "analytics.google.com",
-            "app-measurement.com",
-            "ads.facebook.com",
-            "an.facebook.com",
-            "graph.facebook.com",
-            "ads-api.twitter.com",
-            "analytics.tiktok.com",
-            "ads.tiktok.com",
-            "adnxs.com",
-            "rubiconproject.com",
-            "pubmatic.com",
-            "criteo.com",
-            "taboola.com",
-            "outbrain.com",
-            "scorecardresearch.com",
-            "quantserve.com",
-            "unityads.unity3d.com",
-            "applovin.com",
-            "vungle.com",
-            "inmobi.com",
-            "chartboost.com",
-            "mopub.com",
-            "amazon-adsystem.com"
-        )
-
-        private val blocklistRef = AtomicReference<Set<String>>(defaultBlocklist)
+        private val blocklistRef = AtomicReference<Set<String>>(emptySet())
 
         private const val MAX_RECENT_QUERIES = 200
         private val recentQueries = java.util.concurrent.ConcurrentLinkedQueue<DnsQueryLogEntry>()
@@ -692,23 +680,55 @@ class AdZeroVpnService : VpnService() {
             val normalized = domains.mapTo(HashSet(domains.size)) {
                 it.trim().lowercase(Locale.US).trimEnd('.')
             }
-            blocklistRef.set(if (normalized.isEmpty()) defaultBlocklist else normalized)
+            blocklistRef.set(normalized)
+        }
+
+        private val defaultWhitelist = setOf(
+            "service.hotstar.com",
+            "apix.hotstar.com",
+            "hf-apix.hotstar.com",
+            "hotstar.com"
+        )
+        private val whitelistRef = AtomicReference<Set<String>>(defaultWhitelist)
+
+        fun updateWhitelist(domains: Set<String>) {
+            val normalized = domains.mapTo(HashSet(domains.size)) {
+                it.trim().lowercase(Locale.US).trimEnd('.')
+            }
+            whitelistRef.set(if (normalized.isEmpty()) defaultWhitelist else normalized)
+        }
+
+        fun isDomainWhitelisted(domain: String): Boolean {
+            val whitelist = whitelistRef.get()
+            var candidate = domain.trim().lowercase(Locale.US).trimEnd('.')
+            while (candidate.isNotEmpty()) {
+                if (whitelist.contains(candidate)) return true
+                val dotIndex = candidate.indexOf('.')
+                if (dotIndex == -1) break
+                candidate = candidate.substring(dotIndex + 1)
+            }
+            return false
         }
 
         /**
          * Matches exact domain and any parent domain (e.g. "sub.doubleclick.net" matches "doubleclick.net")
-         * against active blocklist rules in Room Database (synced lists + user custom rules).
+         * against active blocklist rules in Room Database (synced lists + user custom rules),
+         * respecting custom user whitelists.
          */
         fun isDomainBlocked(domain: String): Boolean {
+            val d = domain.trim().lowercase(Locale.US).trimEnd('.')
+            if (isDomainWhitelisted(d)) return false
+
             val rules = blocklistRef.get()
-            var candidate = domain.trim().lowercase(Locale.US).trimEnd('.')
+            var candidate = d
             while (candidate.isNotEmpty()) {
                 if (rules.contains(candidate)) return true
                 val dotIndex = candidate.indexOf('.')
                 if (dotIndex == -1) break
                 candidate = candidate.substring(dotIndex + 1)
             }
-            return false
+            val cat = classifyDomain(domain)
+            return cat == DomainCategory.AD_SERVER || cat == DomainCategory.TRACKER
         }
 
         fun startService(context: Context) {

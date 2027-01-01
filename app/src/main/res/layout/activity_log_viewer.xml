@@ -78,10 +78,10 @@
             android:layout_weight="1"
             android:text="@string/tab_live_dns"
             android:textColor="#FFFFFF"
-            android:textSize="13sp"
+            android:textSize="11sp"
             android:background="@drawable/bg_dpad_button"
             android:focusable="true"
-            android:layout_marginEnd="6dp" />
+            android:layout_marginEnd="4dp" />
 
         <Button
             android:id="@+id/btnTabCustomRules"
@@ -90,10 +90,22 @@
             android:layout_weight="1"
             android:text="@string/tab_custom_rules"
             android:textColor="#FFFFFF"
-            android:textSize="13sp"
+            android:textSize="11sp"
             android:background="@drawable/bg_dpad_button"
             android:focusable="true"
-            android:layout_marginEnd="6dp" />
+            android:layout_marginEnd="4dp" />
+
+        <Button
+            android:id="@+id/btnTabWhitelist"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_weight="1"
+            android:text="@string/tab_whitelist"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp"
+            android:background="@drawable/bg_dpad_button"
+            android:focusable="true"
+            android:layout_marginEnd="4dp" />
 
         <Button
             android:id="@+id/btnTabLogs"
@@ -102,7 +114,7 @@
             android:layout_weight="1"
             android:text="@string/tab_system_logs"
             android:textColor="#FFFFFF"
-            android:textSize="13sp"
+            android:textSize="11sp"
             android:background="@drawable/bg_dpad_button"
             android:focusable="true" />
     </LinearLayout>
@@ -185,6 +197,54 @@
 
             <ListView
                 android:id="@+id/lvCustomRules"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:divider="#1E293B"
+                android:dividerHeight="1dp"
+                android:scrollbars="vertical" />
+        </LinearLayout>
+
+        <!-- Custom Whitelist Section -->
+        <LinearLayout
+            android:id="@+id/layoutWhitelist"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="10dp">
+
+                <EditText
+                    android:id="@+id/etWhitelistDomain"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:hint="@string/hint_enter_domain"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#64748B"
+                    android:textSize="14sp"
+                    android:paddingHorizontal="12dp"
+                    android:background="#151921"
+                    android:inputType="textUri"
+                    android:focusable="true"
+                    android:layout_marginEnd="8dp" />
+
+                <Button
+                    android:id="@+id/btnAddWhitelistDomain"
+                    android:layout_width="wrap_content"
+                    android:layout_height="46dp"
+                    android:text="@string/btn_add_rule"
+                    android:textColor="#FFFFFF"
+                    android:background="@drawable/bg_dpad_button"
+                    android:focusable="true" />
+            </LinearLayout>
+
+            <ListView
+                android:id="@+id/lvWhitelistRules"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:divider="#1E293B"

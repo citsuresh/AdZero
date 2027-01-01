@@ -22,6 +22,7 @@ data class BlockedDomain(
         const val SOURCE_DEFAULT = "default"
         const val SOURCE_ADAWAY = "adaway"
         const val SOURCE_USER = "user"
+        const val SOURCE_WHITELIST = "whitelist"
     }
 }
 
@@ -84,14 +85,28 @@ abstract class BlocklistDatabase : RoomDatabase() {
             }
         }
 
+        val defaultBlocklistSeeds = setOf(
+            "doubleclick.net",
+            "googlesyndication.com",
+            "googleadservices.com",
+            "pagead2.googlesyndication.com",
+            "imasdk.googleapis.com",
+            "hesads.akamaized.net",
+            "assets.adobedtm.com",
+            "demdex.net",
+            "inmobi.com",
+            "applovin.com"
+        )
+
         suspend fun seedDefaultsIfEmpty(context: Context, defaults: Set<String>) {
             val dao = getInstance(context).blocklistDao()
-            if (dao.count() == 0 && defaults.isNotEmpty()) {
+            val userRules = dao.getDomainsBySource(BlockedDomain.SOURCE_USER)
+            if (userRules.isEmpty() && defaults.isNotEmpty()) {
                 val now = System.currentTimeMillis()
                 val entities = defaults.map { domain ->
                     BlockedDomain(
                         domain = domain.lowercase(),
-                        source = BlockedDomain.SOURCE_DEFAULT,
+                        source = BlockedDomain.SOURCE_USER,
                         updatedAt = now
                     )
                 }
@@ -121,6 +136,44 @@ abstract class BlocklistDatabase : RoomDatabase() {
         }
 
         suspend fun removeCustomDomain(context: Context, rawDomain: String) {
+            val cleaned = rawDomain.trim().lowercase().trimEnd('.')
+            getInstance(context).blocklistDao().deleteDomain(cleaned)
+        }
+
+        suspend fun seedWhitelistDefaultsIfEmpty(context: Context, defaults: Set<String>) {
+            val dao = getInstance(context).blocklistDao()
+            val existing = dao.getDomainsBySource(BlockedDomain.SOURCE_WHITELIST)
+            if (existing.isEmpty() && defaults.isNotEmpty()) {
+                val now = System.currentTimeMillis()
+                val entities = defaults.map { domain ->
+                    BlockedDomain(
+                        domain = domain.lowercase(),
+                        source = BlockedDomain.SOURCE_WHITELIST,
+                        updatedAt = now
+                    )
+                }
+                dao.insertAll(entities)
+            }
+        }
+
+        suspend fun getEffectiveWhitelist(context: Context): Set<String> {
+            return getInstance(context).blocklistDao().getDomainsBySource(BlockedDomain.SOURCE_WHITELIST).toHashSet()
+        }
+
+        suspend fun addWhitelistDomain(context: Context, rawDomain: String): Boolean {
+            val cleaned = rawDomain.trim().lowercase().trimEnd('.')
+            if (cleaned.isEmpty() || !cleaned.contains('.') || cleaned.contains(':')) return false
+            val dao = getInstance(context).blocklistDao()
+            val entity = BlockedDomain(
+                domain = cleaned,
+                source = BlockedDomain.SOURCE_WHITELIST,
+                updatedAt = System.currentTimeMillis()
+            )
+            dao.insertAll(listOf(entity))
+            return true
+        }
+
+        suspend fun removeWhitelistDomain(context: Context, rawDomain: String) {
             val cleaned = rawDomain.trim().lowercase().trimEnd('.')
             getInstance(context).blocklistDao().deleteDomain(cleaned)
         }
