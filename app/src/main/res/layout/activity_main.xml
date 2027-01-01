@@ -9,35 +9,67 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:gravity="center_horizontal"
         android:padding="28dp">
 
-        <!-- Header -->
-        <ImageView
-            android:id="@+id/ivAppIcon"
-            android:layout_width="72dp"
-            android:layout_height="72dp"
-            android:src="@drawable/ic_adzero_disabled"
-            android:contentDescription="@string/app_name"
-            android:layout_marginBottom="10dp" />
+        <!-- Header Container (Centered on Mobile, Top-Left Icon on TV via code) -->
+        <LinearLayout
+            android:id="@+id/headerContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
+            android:layout_marginBottom="12dp">
 
+            <ImageView
+                android:id="@+id/ivAppIcon"
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:src="@drawable/ic_adzero_disabled"
+                android:contentDescription="@string/app_name"
+                android:layout_marginBottom="10dp" />
+
+            <LinearLayout
+                android:id="@+id/textContainer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center_horizontal">
+
+                <TextView
+                    android:id="@+id/tvAppName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/app_name"
+                    android:textColor="#FFFFFF"
+                    android:textSize="34sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.02" />
+
+                <TextView
+                    android:id="@+id/tvAppSubtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/app_subtitle"
+                    android:textColor="#90A4AE"
+                    android:textSize="14sp"
+                    android:layout_marginTop="4dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Status Badge (Centered Horizontally) -->
         <TextView
+            android:id="@+id/tvStatusBadge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/app_name"
-            android:textColor="#FFFFFF"
-            android:textSize="34sp"
+            android:text="@string/status_protection_off"
+            android:textColor="#FF8A80"
+            android:textSize="16sp"
             android:textStyle="bold"
-            android:letterSpacing="0.02" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/app_subtitle"
-            android:textColor="#90A4AE"
-            android:textSize="14sp"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="16dp" />
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="8dp"
+            android:background="#1A1F27"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="20dp" />
 
         <!-- Battery Optimization Warning Card (shown only when restricted) -->
         <LinearLayout
@@ -69,20 +101,6 @@
                 android:textSize="12sp"
                 android:layout_marginTop="2dp" />
         </LinearLayout>
-
-        <!-- Status Badge -->
-        <TextView
-            android:id="@+id/tvStatusBadge"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/status_protection_off"
-            android:textColor="#FF8A80"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:paddingHorizontal="20dp"
-            android:paddingVertical="8dp"
-            android:background="#1A1F27"
-            android:layout_marginBottom="20dp" />
 
         <!-- Primary Toggle Button (Default D-pad focus) -->
         <Button

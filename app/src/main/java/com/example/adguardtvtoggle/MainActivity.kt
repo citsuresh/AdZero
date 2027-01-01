@@ -85,6 +85,24 @@ class MainActivity : Activity() {
         btnOpenLogs = findViewById(R.id.btnOpenLogs)
         tvFooterInfo = findViewById(R.id.tvFooterInfo)
 
+        if (isTvDevice()) {
+            val headerContainer = findViewById<LinearLayout>(R.id.headerContainer)
+            headerContainer.orientation = LinearLayout.HORIZONTAL
+            headerContainer.gravity = android.view.Gravity.CENTER_VERTICAL
+
+            val iconParams = LinearLayout.LayoutParams(56.dpToPx(), 56.dpToPx()).apply {
+                this.marginEnd = 16.dpToPx()
+                this.bottomMargin = 0
+            }
+            ivAppIcon.layoutParams = iconParams
+
+            val textContainer = findViewById<LinearLayout>(R.id.textContainer)
+            textContainer.gravity = android.view.Gravity.START
+            textContainer.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                this.weight = 1f
+            }
+        }
+
         requestNotificationPermissionIfNeeded()
 
         btnToggleVpn.setOnClickListener {
@@ -254,6 +272,16 @@ class MainActivity : Activity() {
             ).show()
         }
     }
+
+    private fun isTvDevice(): Boolean {
+        val uiModeManager = getSystemService(Context.UI_MODE_SERVICE) as? android.app.UiModeManager
+        if (uiModeManager?.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) {
+            return true
+        }
+        return packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TELEVISION)
+    }
+
+    private fun Int.dpToPx(): Int = (this * resources.displayMetrics.density).toInt()
 
     companion object {
         private const val REQ_VPN_PERMISSION = 2001
