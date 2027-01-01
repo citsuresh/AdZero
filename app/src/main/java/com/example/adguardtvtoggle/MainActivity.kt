@@ -218,7 +218,7 @@ class MainActivity : Activity() {
 
         val lastSyncMs = AdZeroPreferences.getLastBlocklistSync(this)
         val syncLabel = if (lastSyncMs > 0L) {
-            SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date(lastSyncMs))
+            SimpleDateFormat("MMM d, yyyy HH:mm", Locale.getDefault()).format(Date(lastSyncMs))
         } else {
             getString(R.string.sync_never)
         }

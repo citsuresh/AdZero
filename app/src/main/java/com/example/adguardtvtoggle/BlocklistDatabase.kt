@@ -30,11 +30,17 @@ interface BlocklistDao {
     @Query("SELECT domain FROM blocked_domains")
     suspend fun getAllDomains(): List<String>
 
+    @Query("SELECT domain FROM blocked_domains WHERE source = :source ORDER BY updatedAt DESC")
+    suspend fun getDomainsBySource(source: String): List<String>
+
     @Query("SELECT COUNT(*) FROM blocked_domains")
     suspend fun count(): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(domains: List<BlockedDomain>)
+
+    @Query("DELETE FROM blocked_domains WHERE domain = :domain")
+    suspend fun deleteDomain(domain: String)
 
     @Query("DELETE FROM blocked_domains WHERE source = :source")
     suspend fun deleteBySource(source: String)
@@ -95,6 +101,28 @@ abstract class BlocklistDatabase : RoomDatabase() {
 
         suspend fun getEffectiveBlocklist(context: Context): Set<String> {
             return getInstance(context).blocklistDao().getAllDomains().toHashSet()
+        }
+
+        suspend fun getCustomDomains(context: Context): List<String> {
+            return getInstance(context).blocklistDao().getDomainsBySource(BlockedDomain.SOURCE_USER)
+        }
+
+        suspend fun addCustomDomain(context: Context, rawDomain: String): Boolean {
+            val cleaned = rawDomain.trim().lowercase().trimEnd('.')
+            if (cleaned.isEmpty() || !cleaned.contains('.') || cleaned.contains(':')) return false
+            val dao = getInstance(context).blocklistDao()
+            val entity = BlockedDomain(
+                domain = cleaned,
+                source = BlockedDomain.SOURCE_USER,
+                updatedAt = System.currentTimeMillis()
+            )
+            dao.insertAll(listOf(entity))
+            return true
+        }
+
+        suspend fun removeCustomDomain(context: Context, rawDomain: String) {
+            val cleaned = rawDomain.trim().lowercase().trimEnd('.')
+            getInstance(context).blocklistDao().deleteDomain(cleaned)
         }
     }
 }

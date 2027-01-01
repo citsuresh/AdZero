@@ -48,4 +48,19 @@
     <string name="status_all_normal">Status: All systems normal (0 errors recorded)</string>
     <string name="status_all_normal_no_logs">Status: All systems normal (no logs yet)</string>
     <string name="status_error_reading_log">Status: Error reading log file</string>
+
+    <!-- Tabs & Custom Blocklist -->
+    <string name="tab_live_dns">Live DNS Queries</string>
+    <string name="tab_custom_rules">Custom Blocklist</string>
+    <string name="tab_system_logs">System Logs</string>
+    <string name="hint_enter_domain">Enter domain (e.g. ads.example.com)</string>
+    <string name="btn_add_rule">Add Domain</string>
+    <string name="btn_block_domain">Block</string>
+    <string name="btn_unblock_domain">Unblock</string>
+    <string name="btn_remove_rule">Remove</string>
+    <string name="toast_domain_added">Added %1$s to custom blocklist</string>
+    <string name="toast_domain_removed">Removed %1$s from custom blocklist</string>
+    <string name="toast_invalid_domain">Invalid domain name format</string>
+    <string name="no_live_queries">No DNS queries recorded yet. Open apps or stream content to see live lookups.</string>
+    <string name="no_custom_rules">No custom blocklist rules added yet.</string>
 </resources>

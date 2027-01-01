@@ -34,8 +34,13 @@ class BlocklistUpdateWorker(
         AppLogger.log(TAG, "Starting blocklist sync (attempt ${runAttemptCount + 1})")
 
         return@withContext try {
-            val domains = HashSet<String>(50_000)
-            listOf(ADAWAY_HOSTS_URL, HAGEZI_LIGHT_HOSTS_URL).forEach { url ->
+            val domains = HashSet<String>(150_000)
+            listOf(
+                ADAWAY_HOSTS_URL,
+                STEVENBLACK_HOSTS_URL,
+                HAGEZI_PRO_HOSTS_URL,
+                OISD_HOSTS_URL
+            ).forEach { url ->
                 try {
                     domains.addAll(downloadHostsDomains(url))
                 } catch (e: Exception) {
@@ -108,8 +113,10 @@ class BlocklistUpdateWorker(
         private const val UNIQUE_PERIODIC_WORK = "adzero_blocklist_periodic_sync"
         private const val UNIQUE_ONETIME_WORK = "adzero_blocklist_manual_sync"
         private const val ADAWAY_HOSTS_URL = "https://adaway.org/hosts.txt"
-        private const val HAGEZI_LIGHT_HOSTS_URL =
-            "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/hosts/light.txt"
+        private const val STEVENBLACK_HOSTS_URL = "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
+        private const val HAGEZI_PRO_HOSTS_URL =
+            "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/hosts/pro.txt"
+        private const val OISD_HOSTS_URL = "https://small.oisd.nl"
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val READ_TIMEOUT_MS = 30_000
         private const val MAX_RETRIES = 3

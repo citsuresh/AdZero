@@ -4,7 +4,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="#0E1116"
-    android:padding="24dp">
+    android:padding="20dp">
 
     <TextView
         android:id="@+id/tvTitle"
@@ -12,45 +12,19 @@
         android:layout_height="wrap_content"
         android:text="@string/diagnostics_title"
         android:textColor="#FFFFFF"
-        android:textSize="22sp"
+        android:textSize="20sp"
         android:textStyle="bold"
-        android:layout_marginBottom="12dp" />
+        android:layout_marginBottom="8dp" />
 
-    <TextView
-        android:id="@+id/tvErrorIndicator"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/status_checking"
-        android:textColor="#4CAF50"
-        android:textSize="15sp"
-        android:textStyle="bold"
-        android:padding="12dp"
-        android:background="#1A1F27"
-        android:layout_marginBottom="12dp" />
-
-    <TextView
-        android:id="@+id/tvSystemSummary"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/status_checking"
-        android:textColor="#B0BEC5"
-        android:textSize="13sp"
-        android:padding="10dp"
-        android:background="#151921"
-        android:layout_marginBottom="12dp" />
-
-    <!-- Auto-Start on Boot Toggle Row (D-pad focusable) -->
+    <!-- Status & Protection Toggle Banner -->
     <LinearLayout
-        android:id="@+id/rowAutoStart"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:padding="14dp"
-        android:background="@drawable/bg_dpad_button"
-        android:focusable="true"
-        android:clickable="true"
-        android:layout_marginBottom="14dp">
+        android:padding="12dp"
+        android:background="#151921"
+        android:layout_marginBottom="10dp">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -59,78 +33,267 @@
             android:orientation="vertical">
 
             <TextView
+                android:id="@+id/tvStatusBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/auto_start_title"
-                android:textColor="#FFFFFF"
-                android:textSize="16sp"
+                android:text="@string/status_protection_off"
+                android:textColor="#FF8A80"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tvSystemSummary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/auto_start_description"
-                android:textColor="#90A4AE"
-                android:textSize="12sp" />
+                android:text="@string/status_checking"
+                android:textColor="#B0BEC5"
+                android:textSize="12sp"
+                android:layout_marginTop="2dp" />
         </LinearLayout>
 
-        <Switch
-            android:id="@+id/switchAutoStart"
+        <Button
+            android:id="@+id/btnToggleProtection"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:focusable="false"
-            android:clickable="false" />
+            android:layout_height="40dp"
+            android:text="@string/btn_start_protection"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:background="@drawable/bg_dpad_primary_off"
+            android:focusable="true"
+            android:paddingHorizontal="14dp" />
     </LinearLayout>
 
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:background="#14181F"
-        android:padding="12dp">
-
-        <TextView
-            android:id="@+id/tvLogContent"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/loading_logs"
-            android:textColor="#CFD8DC"
-            android:textSize="12sp"
-            android:fontFamily="monospace" />
-    </ScrollView>
-
+    <!-- Navigation Tabs -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:layout_marginTop="14dp">
+        android:layout_marginBottom="10dp">
+
+        <Button
+            android:id="@+id/btnTabLiveDns"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_weight="1"
+            android:text="@string/tab_live_dns"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
+            android:background="@drawable/bg_dpad_button"
+            android:focusable="true"
+            android:layout_marginEnd="6dp" />
+
+        <Button
+            android:id="@+id/btnTabCustomRules"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_weight="1"
+            android:text="@string/tab_custom_rules"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
+            android:background="@drawable/bg_dpad_button"
+            android:focusable="true"
+            android:layout_marginEnd="6dp" />
+
+        <Button
+            android:id="@+id/btnTabLogs"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_weight="1"
+            android:text="@string/tab_system_logs"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
+            android:background="@drawable/bg_dpad_button"
+            android:focusable="true" />
+    </LinearLayout>
+
+    <!-- Content Container -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- Live DNS Queries Section -->
+        <LinearLayout
+            android:id="@+id/layoutLiveDns"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="visible">
+
+            <EditText
+                android:id="@+id/etFilterApp"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:hint="Filter by App Name (e.g. Hotstar, Chrome)"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#64748B"
+                android:textSize="13sp"
+                android:paddingHorizontal="12dp"
+                android:background="#151921"
+                android:inputType="text"
+                android:focusable="true"
+                android:layout_marginBottom="8dp" />
+
+            <ListView
+                android:id="@+id/lvLiveDns"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:divider="#1E293B"
+                android:dividerHeight="1dp"
+                android:scrollbars="vertical" />
+        </LinearLayout>
+
+        <!-- Custom Blocklist Section -->
+        <LinearLayout
+            android:id="@+id/layoutCustomRules"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="10dp">
+
+                <EditText
+                    android:id="@+id/etCustomDomain"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:hint="@string/hint_enter_domain"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#64748B"
+                    android:textSize="14sp"
+                    android:paddingHorizontal="12dp"
+                    android:background="#151921"
+                    android:inputType="textUri"
+                    android:focusable="true"
+                    android:layout_marginEnd="8dp" />
+
+                <Button
+                    android:id="@+id/btnAddCustomDomain"
+                    android:layout_width="wrap_content"
+                    android:layout_height="46dp"
+                    android:text="@string/btn_add_rule"
+                    android:textColor="#FFFFFF"
+                    android:background="@drawable/bg_dpad_button"
+                    android:focusable="true" />
+            </LinearLayout>
+
+            <ListView
+                android:id="@+id/lvCustomRules"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:divider="#1E293B"
+                android:dividerHeight="1dp"
+                android:scrollbars="vertical" />
+        </LinearLayout>
+
+        <!-- System Logs Section -->
+        <LinearLayout
+            android:id="@+id/layoutLogs"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/rowAutoStart"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:padding="12dp"
+                android:background="@drawable/bg_dpad_button"
+                android:focusable="true"
+                android:clickable="true"
+                android:layout_marginBottom="10dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/auto_start_title"
+                        android:textColor="#FFFFFF"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/auto_start_description"
+                        android:textColor="#90A4AE"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <Switch
+                    android:id="@+id/switchAutoStart"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:focusable="false"
+                    android:clickable="false" />
+            </LinearLayout>
+
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#14181F"
+                android:padding="10dp">
+
+                <TextView
+                    android:id="@+id/tvLogContent"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/loading_logs"
+                    android:textColor="#CFD8DC"
+                    android:textSize="12sp"
+                    android:fontFamily="monospace" />
+            </ScrollView>
+        </LinearLayout>
+
+    </FrameLayout>
+
+    <!-- Bottom Action Buttons Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginTop="12dp">
 
         <Button
             android:id="@+id/btnRefresh"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="44dp"
             android:layout_weight="1"
             android:text="@string/btn_refresh_logs"
             android:textColor="#FFFFFF"
             android:background="@drawable/bg_dpad_button"
             android:focusable="true"
-            android:layout_marginEnd="8dp" />
+            android:layout_marginEnd="6dp" />
 
         <Button
             android:id="@+id/btnSyncNow"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="44dp"
             android:layout_weight="1"
             android:text="@string/btn_sync_rules"
             android:textColor="#FFFFFF"
             android:background="@drawable/bg_dpad_button"
             android:focusable="true"
-            android:layout_marginEnd="8dp" />
+            android:layout_marginEnd="6dp" />
 
         <Button
             android:id="@+id/btnClearLogs"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="44dp"
             android:layout_weight="1"
             android:text="@string/btn_clear_logs"
             android:textColor="#FF8A80"

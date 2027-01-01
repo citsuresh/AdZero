@@ -7,11 +7,14 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
 import android.net.VpnService
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
+import android.os.Process
+import android.system.OsConstants
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +27,7 @@ import java.io.FileOutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -37,6 +41,34 @@ import java.util.concurrent.atomic.AtomicReference
  * normal HTTP/HTTPS/QUIC/streaming traffic bypasses the VPN completely with zero latency overhead
  * and without needing any HTTPS MITM certificates.
  */
+enum class DomainCategory {
+    AD_SERVER,
+    TRACKER,
+    MEDIA_STREAM,
+    GENERAL
+}
+
+data class DnsQueryLogEntry(
+    val domain: String,
+    val timestamp: Long = System.currentTimeMillis(),
+    val isBlocked: Boolean,
+    val appName: String = "",
+    val packageName: String = "",
+    val category: DomainCategory = classifyDomain(domain)
+)
+
+fun classifyDomain(domain: String): DomainCategory {
+    val d = domain.lowercase(Locale.US)
+    return when {
+        AdZeroVpnService.isDomainBlocked(domain) -> DomainCategory.AD_SERVER
+
+        d.contains("akamaized") || d.contains("cdn") || d.contains("stream") ||
+        d.contains("video") || d.contains("playback") || d.contains("vod") -> DomainCategory.MEDIA_STREAM
+
+        else -> DomainCategory.GENERAL
+    }
+}
+
 class AdZeroVpnService : VpnService() {
 
     private val running = AtomicBoolean(false)
@@ -218,6 +250,34 @@ class AdZeroVpnService : VpnService() {
         }
     }
 
+    private fun resolvePackageForPacket(srcIpBytes: ByteArray, srcPort: Int, dstIpBytes: ByteArray, dstPort: Int): Pair<String, String> {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return Pair("", "")
+                val srcAddress = InetAddress.getByAddress(srcIpBytes)
+                val dstAddress = InetAddress.getByAddress(dstIpBytes)
+                val localSocket = InetSocketAddress(srcAddress, srcPort)
+                val remoteSocket = InetSocketAddress(dstAddress, dstPort)
+
+                val uid = cm.getConnectionOwnerUid(OsConstants.IPPROTO_UDP, localSocket, remoteSocket)
+                if (uid != Process.INVALID_UID) {
+                    val packages = packageManager.getPackagesForUid(uid)
+                    if (!packages.isNullOrEmpty()) {
+                        val pkg = packages[0]
+                        val appLabel = try {
+                            val appInfo = packageManager.getApplicationInfo(pkg, 0)
+                            packageManager.getApplicationLabel(appInfo).toString()
+                        } catch (_: Exception) {
+                            pkg
+                        }
+                        return Pair(appLabel, pkg)
+                    }
+                }
+            } catch (_: Exception) { }
+        }
+        return Pair("", "")
+    }
+
     private fun handleDnsPacket(packet: ByteArray, ipHeaderLen: Int, output: FileOutputStream) {
         try {
             val udpOffset = ipHeaderLen
@@ -232,12 +292,17 @@ class AdZeroVpnService : VpnService() {
             val srcPort = readUInt16(packet, udpOffset)
             val dstPort = readUInt16(packet, udpOffset + 2)
 
-            val responseDns: ByteArray = if (isDomainBlocked(query.domain)) {
+            val (appName, pkgName) = resolvePackageForPacket(srcIp, srcPort, dstIp, dstPort)
+            val isBlocked = isDomainBlocked(query.domain)
+            recordQuery(query.domain, isBlocked, appName, pkgName)
+            val appInfoStr = if (appName.isNotBlank()) " [$appName]" else ""
+            val responseDns: ByteArray = if (isBlocked) {
                 val blockedTotal = AdZeroPreferences.incrementBlockedCount(this)
-                AppLogger.log(TAG, "BLOCKED #${blockedTotal}: ${query.domain} (type=${query.qType})")
+                AppLogger.log(TAG, "BLOCKED #${blockedTotal}: ${query.domain}$appInfoStr")
                 buildBlockedDnsResponse(packet, dnsOffset, dnsLen, query)
             } else {
                 AdZeroPreferences.incrementAllowedCount(this)
+                AppLogger.log(TAG, "ALLOWED: ${query.domain}$appInfoStr")
                 forwardDnsQuery(packet, dnsOffset, dnsLen) ?: return
             }
 
@@ -265,7 +330,7 @@ class AdZeroVpnService : VpnService() {
     private fun forwardDnsQuery(packet: ByteArray, dnsOffset: Int, dnsLen: Int): ByteArray? {
         val queryPayload = packet.copyOfRange(dnsOffset, dnsOffset + dnsLen)
         val primaryDns = AdZeroPreferences.getUpstreamDns(this)
-        val servers = listOf(primaryDns, AdZeroPreferences.FALLBACK_UPSTREAM_DNS).distinct()
+        val servers = listOf(primaryDns, "8.8.8.8", "1.1.1.1", "9.9.9.9", "8.8.4.4").distinct()
 
         for (server in servers) {
             var socket: DatagramSocket? = null
@@ -557,7 +622,7 @@ class AdZeroVpnService : VpnService() {
         private const val DNS_TYPE_A = 1
         private const val DNS_CLASS_IN = 1
         private const val BLOCKED_TTL_SECONDS = 60
-        private const val UPSTREAM_TIMEOUT_MS = 3000
+        private const val UPSTREAM_TIMEOUT_MS = 1200
         private const val DNS_WORKER_THREADS = 4
 
         private val isRunningState = AtomicBoolean(false)
@@ -599,6 +664,24 @@ class AdZeroVpnService : VpnService() {
 
         private val blocklistRef = AtomicReference<Set<String>>(defaultBlocklist)
 
+        private const val MAX_RECENT_QUERIES = 200
+        private val recentQueries = java.util.concurrent.ConcurrentLinkedQueue<DnsQueryLogEntry>()
+
+        fun recordQuery(domain: String, isBlocked: Boolean, appName: String = "", packageName: String = "") {
+            recentQueries.add(DnsQueryLogEntry(domain, System.currentTimeMillis(), isBlocked, appName, packageName))
+            while (recentQueries.size > MAX_RECENT_QUERIES) {
+                recentQueries.poll()
+            }
+        }
+
+        fun getRecentQueries(): List<DnsQueryLogEntry> {
+            return recentQueries.toList().asReversed()
+        }
+
+        fun clearRecentQueries() {
+            recentQueries.clear()
+        }
+
         fun isRunning(): Boolean = isRunningState.get()
 
         /**
@@ -613,7 +696,8 @@ class AdZeroVpnService : VpnService() {
         }
 
         /**
-         * Matches exact domain and any parent domain (e.g. "sub.doubleclick.net" matches "doubleclick.net").
+         * Matches exact domain and any parent domain (e.g. "sub.doubleclick.net" matches "doubleclick.net")
+         * against active blocklist rules in Room Database (synced lists + user custom rules).
          */
         fun isDomainBlocked(domain: String): Boolean {
             val rules = blocklistRef.get()
