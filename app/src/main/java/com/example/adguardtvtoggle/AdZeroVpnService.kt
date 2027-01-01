@@ -4,8 +4,10 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.VpnService
@@ -17,6 +19,7 @@ import android.os.Process
 import android.system.OsConstants
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -91,10 +94,27 @@ class AdZeroVpnService : VpnService() {
     private var vpnThread: Thread? = null
     private var dnsExecutor: ExecutorService? = null
 
+    private val screenOnReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_SCREEN_ON) {
+                if (AdZeroPreferences.isVpnEnabled(applicationContext) && !running.get()) {
+                    AppLogger.log(TAG, "Screen turned on and VPN enabled preference is true; restarting VPN...")
+                    startVpn(false)
+                }
+            }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         AppLogger.init(applicationContext)
         createNotificationChannel()
+        try {
+            val filter = IntentFilter(Intent.ACTION_SCREEN_ON)
+            ContextCompat.registerReceiver(this, screenOnReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        } catch (e: Exception) {
+            AppLogger.warn(TAG, "Could not register screen-on receiver: ${e.message}")
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -612,6 +632,9 @@ class AdZeroVpnService : VpnService() {
     }
 
     override fun onDestroy() {
+        try {
+            unregisterReceiver(screenOnReceiver)
+        } catch (_: Exception) {}
         stopVpn(showToast = false)
         serviceScope.cancel()
         super.onDestroy()
