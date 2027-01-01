@@ -365,10 +365,6 @@ class LogViewerActivity : Activity() {
     private fun loadCustomRules() {
         activityScope.launch {
             val rules = withContext(Dispatchers.IO) {
-                BlocklistDatabase.seedDefaultsIfEmpty(
-                    applicationContext,
-                    BlocklistDatabase.defaultBlocklistSeeds
-                )
                 BlocklistDatabase.getCustomDomains(applicationContext)
             }
             val adapter = object : ArrayAdapter<String>(this@LogViewerActivity, R.layout.item_custom_rule, rules) {

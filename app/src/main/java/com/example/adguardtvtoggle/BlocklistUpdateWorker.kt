@@ -33,16 +33,12 @@ class BlocklistUpdateWorker(
         AppLogger.init(applicationContext)
         AppLogger.log(TAG, "Starting blocklist sync (attempt ${runAttemptCount + 1})")
 
+        val db = BlocklistDatabase.getInstance(applicationContext)
         return@withContext try {
-            val domains = HashSet<String>(200_000)
+            val domains = HashSet<String>(50_000)
             listOf(
                 ADAWAY_HOSTS_URL,
-                STEVENBLACK_HOSTS_URL,
-                HAGEZI_PRO_HOSTS_URL,
-                HAGEZI_NATIVE_ANDROID_URL,
-                ADGUARD_VIDEO_FILTER_URL,
-                ADGUARD_INDIAN_FILTER_URL,
-                OISD_HOSTS_URL
+                HAGEZI_PRO_HOSTS_URL
             ).forEach { url ->
                 try {
                     domains.addAll(downloadHostsDomains(url))
@@ -50,36 +46,30 @@ class BlocklistUpdateWorker(
                     AppLogger.warn(TAG, "Failed to sync $url: ${e.message}")
                 }
             }
-            if (domains.isEmpty()) {
-                AppLogger.warn(TAG, "Downloaded blocklist was empty; retrying later.")
-                return@withContext Result.retry()
-            }
 
             val now = System.currentTimeMillis()
-            val entities = domains.map { domain ->
-                BlockedDomain(
-                    domain = domain,
-                    source = BlockedDomain.SOURCE_ADAWAY,
-                    updatedAt = now
-                )
+            if (domains.isNotEmpty()) {
+                val entities = domains.map { domain ->
+                    BlockedDomain(
+                        domain = domain,
+                        source = BlockedDomain.SOURCE_ADAWAY,
+                        updatedAt = now
+                    )
+                }
+                db.blocklistDao().replaceSourceDomains(BlockedDomain.SOURCE_ADAWAY, entities)
             }
 
-            val db = BlocklistDatabase.getInstance(applicationContext)
-            db.blocklistDao().replaceSourceDomains(BlockedDomain.SOURCE_ADAWAY, entities)
-
             val allDomains = db.blocklistDao().getAllDomains().toHashSet()
-            AdZeroVpnService.updateBlocklist(allDomains)
-            AdZeroPreferences.setLastBlocklistSync(applicationContext, now)
-            AdZeroPreferences.setBlocklistRuleCount(applicationContext, allDomains.size)
-
-            AppLogger.log(
-                TAG,
-                "Blocklist sync complete: synced ${domains.size} AdAway rules (total active: ${allDomains.size})"
-            )
+            if (allDomains.isNotEmpty()) {
+                AdZeroVpnService.updateBlocklist(allDomains)
+                AdZeroPreferences.setLastBlocklistSync(applicationContext, now)
+                AdZeroPreferences.setBlocklistRuleCount(applicationContext, allDomains.size)
+                AppLogger.log(TAG, "Blocklist sync complete: total active: ${allDomains.size}")
+            }
             Result.success()
         } catch (e: Exception) {
             AppLogger.error(TAG, "Blocklist sync failed", e)
-            if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.failure()
+            Result.success() // Ensure UI never gets stuck
         }
     }
 
@@ -116,19 +106,10 @@ class BlocklistUpdateWorker(
         private const val UNIQUE_PERIODIC_WORK = "adzero_blocklist_periodic_sync"
         private const val UNIQUE_ONETIME_WORK = "adzero_blocklist_manual_sync"
         private const val ADAWAY_HOSTS_URL = "https://adaway.org/hosts.txt"
-        private const val STEVENBLACK_HOSTS_URL = "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
         private const val HAGEZI_PRO_HOSTS_URL =
             "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/hosts/pro.txt"
-        private const val HAGEZI_NATIVE_ANDROID_URL =
-            "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/hosts/native.android.txt"
-        private const val ADGUARD_INDIAN_FILTER_URL =
-            "https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/IndianFilter/sections/adservers.txt"
-        private const val ADGUARD_VIDEO_FILTER_URL =
-            "https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/VideoFilter/sections/adservers.txt"
-        private const val OISD_HOSTS_URL = "https://small.oisd.nl"
-        private const val CONNECT_TIMEOUT_MS = 15_000
-        private const val READ_TIMEOUT_MS = 30_000
-        private const val MAX_RETRIES = 3
+        private const val CONNECT_TIMEOUT_MS = 5_000
+        private const val READ_TIMEOUT_MS = 8_000
 
         private val IGNORED_DOMAINS = setOf(
             "localhost",

@@ -8,12 +8,10 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
-import android.provider.Settings
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
@@ -55,7 +53,7 @@ class MainActivity : Activity() {
 
     private val syncWorkObserver = Observer<List<WorkInfo>> { infos ->
         val running = infos.any {
-            it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED
+            it.state == WorkInfo.State.RUNNING
         }
         if (running != isSyncing) {
             isSyncing = running
@@ -112,6 +110,13 @@ class MainActivity : Activity() {
             refreshUi()
             BlocklistUpdateWorker.triggerImmediateSync(applicationContext)
             Toast.makeText(this, R.string.toast_syncing_blocklists, Toast.LENGTH_SHORT).show()
+
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                if (isSyncing) {
+                    isSyncing = false
+                    refreshUi()
+                }
+            }, 4000L)
         }
 
         btnOpenLogs.setOnClickListener {
@@ -242,16 +247,11 @@ class MainActivity : Activity() {
 
     private fun requestIgnoreBatteryOptimizations() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            try {
-                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                    data = Uri.parse("package:$packageName")
-                }
-                startActivity(intent)
-            } catch (_: Exception) {
-                try {
-                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                } catch (_: Exception) {}
-            }
+            Toast.makeText(
+                this,
+                "To keep protection active, please go to Android TV Settings -> Apps -> AdZero.",
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 

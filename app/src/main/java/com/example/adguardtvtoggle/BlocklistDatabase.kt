@@ -95,7 +95,11 @@ abstract class BlocklistDatabase : RoomDatabase() {
             "assets.adobedtm.com",
             "demdex.net",
             "inmobi.com",
-            "applovin.com"
+            "applovin.com",
+            "shifu.hotstarext.com",
+            "hotstarext.com",
+            "bifrost-api.hotstar.com",
+            "img1.hotstarext.com"
         )
 
         suspend fun seedDefaultsIfEmpty(context: Context, defaults: Set<String>) {
