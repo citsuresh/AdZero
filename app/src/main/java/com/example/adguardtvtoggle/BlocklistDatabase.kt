@@ -22,6 +22,7 @@ data class BlockedDomain(
         const val SOURCE_DEFAULT = "default"
         const val SOURCE_ADAWAY = "adaway"
         const val SOURCE_USER = "user"
+        const val SOURCE_SEED = "seed"
         const val SOURCE_WHITELIST = "whitelist"
     }
 }
@@ -104,13 +105,23 @@ abstract class BlocklistDatabase : RoomDatabase() {
 
         suspend fun seedDefaultsIfEmpty(context: Context, defaults: Set<String>) {
             val dao = getInstance(context).blocklistDao()
+            val existing = dao.getAllDomains().toHashSet()
+            val now = System.currentTimeMillis()
+
             val userRules = dao.getDomainsBySource(BlockedDomain.SOURCE_USER)
-            if (userRules.isEmpty() && defaults.isNotEmpty()) {
-                val now = System.currentTimeMillis()
-                val entities = defaults.map { domain ->
+            userRules.forEach { domain ->
+                if (defaults.contains(domain)) {
+                    dao.deleteDomain(domain)
+                    dao.insertAll(listOf(BlockedDomain(domain, BlockedDomain.SOURCE_SEED, now)))
+                }
+            }
+
+            val missing = defaults.filter { !existing.contains(it.lowercase()) }
+            if (missing.isNotEmpty()) {
+                val entities = missing.map { domain ->
                     BlockedDomain(
                         domain = domain.lowercase(),
-                        source = BlockedDomain.SOURCE_USER,
+                        source = BlockedDomain.SOURCE_SEED,
                         updatedAt = now
                     )
                 }
@@ -124,6 +135,16 @@ abstract class BlocklistDatabase : RoomDatabase() {
 
         suspend fun getCustomDomains(context: Context): List<String> {
             return getInstance(context).blocklistDao().getDomainsBySource(BlockedDomain.SOURCE_USER)
+        }
+
+        suspend fun getCustomAndSeedDomains(context: Context): List<BlockedDomain> {
+            val dao = getInstance(context).blocklistDao()
+            val user = dao.getDomainsBySource(BlockedDomain.SOURCE_USER)
+            val seed = dao.getDomainsBySource(BlockedDomain.SOURCE_SEED)
+            val defaultList = dao.getDomainsBySource(BlockedDomain.SOURCE_DEFAULT)
+            return (user.map { BlockedDomain(it, BlockedDomain.SOURCE_USER) } +
+                    seed.map { BlockedDomain(it, BlockedDomain.SOURCE_SEED) } +
+                    defaultList.map { BlockedDomain(it, BlockedDomain.SOURCE_SEED) }).sortedBy { it.domain }
         }
 
         suspend fun addCustomDomain(context: Context, rawDomain: String): Boolean {

@@ -364,20 +364,41 @@ class LogViewerActivity : Activity() {
 
     private fun loadCustomRules() {
         activityScope.launch {
-            val rules = withContext(Dispatchers.IO) {
-                BlocklistDatabase.getCustomDomains(applicationContext)
+            val items = withContext(Dispatchers.IO) {
+                BlocklistDatabase.seedDefaultsIfEmpty(
+                    applicationContext,
+                    setOf(
+                        "doubleclick.net", "googlesyndication.com", "googleadservices.com",
+                        "pagead2.googlesyndication.com", "imasdk.googleapis.com",
+                        "hesads.akamaized.net", "assets.adobedtm.com", "demdex.net",
+                        "inmobi.com", "applovin.com", "shifu.hotstarext.com",
+                        "hotstarext.com", "bifrost-api.hotstar.com", "img1.hotstarext.com"
+                    )
+                )
+                BlocklistDatabase.getCustomAndSeedDomains(applicationContext)
             }
-            val adapter = object : ArrayAdapter<String>(this@LogViewerActivity, R.layout.item_custom_rule, rules) {
+            val adapter = object : ArrayAdapter<BlockedDomain>(this@LogViewerActivity, R.layout.item_custom_rule, items) {
                 override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                     val view = convertView ?: LayoutInflater.from(context).inflate(R.layout.item_custom_rule, parent, false)
-                    val domain = getItem(position) ?: return view
+                    val item = getItem(position) ?: return view
 
                     val tvCustomDomain = view.findViewById<TextView>(R.id.tvCustomDomain)
+                    val tvSourceBadge = view.findViewById<TextView>(R.id.tvSourceBadge)
                     val btnRemoveCustomRule = view.findViewById<Button>(R.id.btnRemoveCustomRule)
 
-                    tvCustomDomain.text = domain
+                    tvCustomDomain.text = item.domain
+                    if (item.source == BlockedDomain.SOURCE_SEED) {
+                        tvSourceBadge.text = "DEFAULT SEED"
+                        tvSourceBadge.setTextColor(Color.parseColor("#FFB74D"))
+                        tvSourceBadge.visibility = View.VISIBLE
+                    } else {
+                        tvSourceBadge.text = "USER CUSTOM"
+                        tvSourceBadge.setTextColor(Color.parseColor("#4FC3F7"))
+                        tvSourceBadge.visibility = View.VISIBLE
+                    }
+
                     btnRemoveCustomRule.setOnClickListener {
-                        removeCustomDomain(domain)
+                        removeCustomDomain(item.domain)
                     }
                     return view
                 }
